@@ -1,14 +1,37 @@
 # Appear X20 Local API Console
 
-A local-first web UI for running HTTP/JSON API commands against an Appear X20
-from a laptop on the same network as the chassis.
+A local-first web UI for discovering and running HTTP/JSON API commands against
+an Appear X20 from a laptop on the same network as the chassis.
 
 The tool runs a small Node.js server on the laptop. The browser talks only to
 that local server, and the local server proxies requests to the Appear device.
 This avoids browser CORS limitations and makes it practical to work with
 self-signed device certificates.
 
-## What it exposes
+## Discovery-first workflow
+
+The main screen is intentionally simple:
+
+1. Enter the AppearTV/x20 management IP address.
+2. Leave HTTPS/443 selected unless the chassis uses a different management
+   protocol or port.
+3. Add API credentials if required.
+4. Click **Discover cards and actions**.
+
+The app reaches out from the local laptop and probes common x20 API roots,
+OpenAPI/Swagger docs, card/module inventory, alarms, and Prometheus metrics. It
+then populates:
+
+- cards/modules detected on the chassis
+- feature areas inferred from cards, endpoints, metrics, and docs
+- API actions available for that device
+
+If the chassis exposes OpenAPI/Swagger JSON, exact API paths become runnable
+actions automatically. If exact endpoint docs are not exposed by the device, the
+app still shows the actions that match detected x20 feature areas and lets you
+import the Appear-supplied API docs for exact paths.
+
+## Feature areas covered
 
 The built-in command catalog is based on publicly documented Appear X
 Platform/X20 API areas:
@@ -62,14 +85,14 @@ network to reach the UI.
 ## Basic workflow
 
 1. Start the app on the laptop.
-2. Enter the x20 host/IP, protocol, port, and authentication settings.
+2. Enter the x20 host/IP.
 3. If the chassis uses a self-signed certificate, enable **Allow self-signed
    device TLS certificates**.
-4. Click **Probe common endpoints** to test local network reachability.
-5. Import the Appear API docs provided for the chassis firmware/API version.
-6. Use the **Commands** tab to search for useful x20 features and load a command.
-7. Review/edit the path, query string, headers, and body in **Custom request**.
-8. Send the request and inspect the response.
+4. Click **Discover cards and actions**.
+5. Review detected cards, feature areas, and available actions.
+6. Load an action, review/edit the request if needed, then send it.
+7. If the device does not expose exact API docs, import the Appear API docs
+   provided for the chassis firmware/API version.
 
 ## API documentation import
 

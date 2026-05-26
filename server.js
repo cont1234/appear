@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sendAppearRequest } from './src/appearClient.js';
+import { discoverAppearDevice } from './src/discovery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, 'public');
@@ -32,6 +33,13 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/api/proxy') {
       const payload = await readJson(req);
       const result = await sendAppearRequest(payload.connection, payload.request);
+      return sendJson(res, 200, result);
+    }
+
+    if (req.method === 'POST' && req.url === '/api/discover') {
+      const payload = await readJson(req);
+      const commands = JSON.parse(await readFile(path.join(dataDir, 'commands.json'), 'utf8'));
+      const result = await discoverAppearDevice(payload.connection, commands);
       return sendJson(res, 200, result);
     }
 

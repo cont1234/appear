@@ -12,8 +12,9 @@
         <p class="eyebrow">Local laptop tool</p>
         <h1>Appear X20 API Console</h1>
         <p class="lede">
-          Run HTTP/JSON API commands against an Appear X20 from a simple local web UI.
-          Nothing is sent outside this laptop except requests to the device you configure.
+          Enter the AppearTV IP, discover cards and features, then run the API
+          actions available on that chassis. Nothing is sent outside this laptop
+          except requests to the device you configure.
         </p>
       </div>
       <div class="status-pill" id="healthStatus">Checking local server...</div>
@@ -40,7 +41,7 @@
           </label>
         </div>
 
-        <label>
+        <label class="primary-host">
           Host or IP
           <input id="host" placeholder="192.168.1.50" autocomplete="off" />
         </label>
@@ -93,7 +94,8 @@
           Allow self-signed device TLS certificates
         </label>
 
-        <button id="probeDevice" type="button">Probe common endpoints</button>
+        <button id="discoverDevice" type="button">Discover cards and actions</button>
+        <button id="probeDevice" class="secondary" type="button">Probe endpoints only</button>
         <p class="hint">
           Passwords and tokens are kept only in the page session. Saved profiles store host, port,
           protocol, base path, and preferences.
@@ -102,20 +104,73 @@
 
       <section class="workspace">
         <nav class="tabs" aria-label="Primary">
-          <button class="tab active" type="button" data-tab="commands">Commands</button>
+          <button class="tab active" type="button" data-tab="discover">Discover</button>
+          <button class="tab" type="button" data-tab="commands">Available actions</button>
           <button class="tab" type="button" data-tab="docs">API docs import</button>
           <button class="tab" type="button" data-tab="custom">Custom request</button>
           <button class="tab" type="button" data-tab="history">History</button>
         </nav>
 
-        <section id="commands" class="tab-panel active">
+        <section id="discover" class="tab-panel active">
+          <div class="panel discovery-panel">
+            <div class="discovery-hero">
+              <div>
+                <p class="eyebrow">Step 1</p>
+                <h2>Discover this x20</h2>
+                <p class="hint">
+                  Enter the management IP on the left and click Discover. The app will try common
+                  x20 API, OpenAPI, card inventory, alarm, and metrics endpoints, then summarize
+                  what it finds.
+                </p>
+              </div>
+              <button id="discoverDeviceHero" type="button">Discover now</button>
+            </div>
+
+            <div id="discoveryStatus" class="discovery-status">
+              No discovery run yet.
+            </div>
+
+            <div class="results-grid">
+              <section>
+                <h3>Cards detected</h3>
+                <div id="cardsList" class="cards-list">
+                  <p class="hint">Card inventory will appear here after discovery.</p>
+                </div>
+              </section>
+              <section>
+                <h3>Features detected</h3>
+                <div id="featuresList" class="features-list">
+                  <p class="hint">Feature areas will appear here after discovery.</p>
+                </div>
+              </section>
+            </div>
+
+            <section>
+              <div class="panel-heading">
+                <div>
+                  <h3>Available API actions</h3>
+                  <p class="hint">
+                    Actions come from device-exposed API docs when available, otherwise from detected
+                    x20 feature areas.
+                  </p>
+                </div>
+                <button id="viewActions" class="secondary" type="button">View all actions</button>
+              </div>
+              <div id="discoveredActions" class="command-list">
+                <p class="hint">Run discovery to populate actions.</p>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section id="commands" class="tab-panel">
           <div class="panel">
             <div class="panel-heading command-tools">
               <div>
-                <h2>Useful x20 features</h2>
+                <h2>Available x20 actions</h2>
                 <p class="hint">
-                  The built-in catalog follows public X Platform/X20 API areas. Import your full
-                  Appear API documentation to add exact local endpoints.
+                  After discovery, this list is narrowed to what the device appears to expose.
+                  You can still import Appear API docs to add exact endpoint actions.
                 </p>
               </div>
               <div class="tools">

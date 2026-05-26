@@ -93,6 +93,12 @@ textarea {
   width: 100%;
 }
 
+.primary-host input {
+  font-size: 1.18rem;
+  font-weight: 800;
+  padding: 0.9rem 1rem;
+}
+
 textarea {
   font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   line-height: 1.45;
@@ -379,6 +385,84 @@ h3 {
   gap: 1rem;
 }
 
+.discovery-panel {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.discovery-hero {
+  align-items: center;
+  background: linear-gradient(135deg, #eff6ff, #f8fbff);
+  border: 1px solid #c7ddff;
+  border-radius: 16px;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 1rem;
+}
+
+.discovery-status {
+  background: var(--panel-muted);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--muted);
+  font-weight: 700;
+  line-height: 1.45;
+  padding: 0.9rem 1rem;
+}
+
+.discovery-status.ok {
+  color: var(--success);
+}
+
+.discovery-status.error {
+  color: var(--danger);
+}
+
+.results-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1.2fr 0.8fr;
+}
+
+.cards-list,
+.features-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.card-item,
+.feature-item {
+  background: var(--panel-muted);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0.85rem;
+}
+
+.card-meta,
+.feature-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  margin: 0.25rem 0 0;
+}
+
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.mini-pill {
+  background: #e9eef7;
+  border-radius: 999px;
+  color: #344054;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 0.25rem 0.45rem;
+}
+
 .import-summary {
   color: var(--muted);
   line-height: 1.5;
@@ -419,12 +503,14 @@ h3 {
   .grid.two,
   .method-path,
   .command-main,
-  .tools {
+  .tools,
+  .results-grid {
     grid-template-columns: 1fr;
   }
 
   .tools,
-  .panel-heading {
+  .panel-heading,
+  .discovery-hero {
     align-items: stretch;
     display: grid;
   }

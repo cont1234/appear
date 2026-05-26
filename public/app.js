@@ -2,6 +2,7 @@ const state = {
   catalog: [],
   imported: loadJson('x20.importedCommands', []),
   history: loadJson('x20.history', []),
+  discovery: loadJson('x20.discovery', null),
   selectedCommandId: null
 };
 
@@ -18,6 +19,8 @@ const els = {
   token: document.querySelector('#token'),
   allowInsecureTls: document.querySelector('#allowInsecureTls'),
   saveProfile: document.querySelector('#saveProfile'),
+  discoverDevice: document.querySelector('#discoverDevice'),
+  discoverDeviceHero: document.querySelector('#discoverDeviceHero'),
   probeDevice: document.querySelector('#probeDevice'),
   basicAuthFields: document.querySelector('#basicAuthFields'),
   bearerAuthFields: document.querySelector('#bearerAuthFields'),
@@ -25,6 +28,11 @@ const els = {
   commandTemplate: document.querySelector('#commandTemplate'),
   search: document.querySelector('#search'),
   categoryFilter: document.querySelector('#categoryFilter'),
+  discoveryStatus: document.querySelector('#discoveryStatus'),
+  cardsList: document.querySelector('#cardsList'),
+  featuresList: document.querySelector('#featuresList'),
+  discoveredActions: document.querySelector('#discoveredActions'),
+  viewActions: document.querySelector('#viewActions'),
   docsFile: document.querySelector('#docsFile'),
   docsLabel: document.querySelector('#docsLabel'),
   docsText: document.querySelector('#docsText'),
@@ -58,6 +66,7 @@ async function init() {
   renderHistory();
   await checkHealth();
   await loadCatalog();
+  renderDiscovery();
   renderCommands();
   updateImportSummary();
 }
@@ -77,7 +86,10 @@ function bindEvents() {
   els.search.addEventListener('input', renderCommands);
   els.categoryFilter.addEventListener('change', renderCommands);
   els.saveProfile.addEventListener('click', saveProfile);
+  els.discoverDevice.addEventListener('click', discoverDevice);
+  els.discoverDeviceHero.addEventListener('click', discoverDevice);
   els.probeDevice.addEventListener('click', probeCommonEndpoints);
+  els.viewActions.addEventListener('click', () => setActiveTab('commands'));
   els.importDocs.addEventListener('click', importDocs);
   els.clearImported.addEventListener('click', clearImportedDocs);
   els.requestForm.addEventListener('submit', sendRequest);
@@ -109,6 +121,135 @@ async function loadCatalog() {
   populateCategories();
 }
 
+async function discoverDevice() {
+  if (!els.host.value.trim()) {
+    setDiscoveryStatus('Enter the AppearTV IP address first.', true);
+    els.host.focus();
+    return;
+  }
+
+  els.discoverDevice.disabled = true;
+  els.discoverDeviceHero.disabled = true;
+  els.discoverDevice.textContent = 'Discovering...';
+  els.discoverDeviceHero.textContent = 'Discovering...';
+  setActiveTab('discover');
+  setDiscoveryStatus('Contacting the x20 and probing common API, cards, alarms, docs, and metrics endpoints...', false);
+
+  try {
+    const response = await fetch('/api/discover', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ connection: currentConnection() })
+    });
+    const payload = await response.json();
+    if (!response.ok || payload.error) {
+      throw new Error(payload.error || 'Discovery failed.');
+    }
+    state.discovery = payload;
+    saveJson('x20.discovery', state.discovery);
+    populateCategories();
+    renderDiscovery();
+    renderCommands();
+    setResponse('Discovery complete.', payload);
+    addHistory({
+      method: 'DISCOVER',
+      path: els.host.value.trim(),
+      status: payload.ok ? 'ok' : 'no endpoints',
+      durationMs: null,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    setDiscoveryStatus(error.message, true);
+    setResponse('Discovery failed.', { error: error.message });
+  } finally {
+    els.discoverDevice.disabled = false;
+    els.discoverDeviceHero.disabled = false;
+    els.discoverDevice.textContent = 'Discover cards and actions';
+    els.discoverDeviceHero.textContent = 'Discover now';
+  }
+}
+
+function renderDiscovery() {
+  if (!state.discovery) {
+    setDiscoveryStatus('No discovery run yet.', false);
+    renderCards([]);
+    renderFeatures([]);
+    renderDiscoveredActions([]);
+    return;
+  }
+
+  setDiscoveryStatus(state.discovery.summary || 'Discovery complete.', !state.discovery.ok);
+  renderCards(state.discovery.cards || []);
+  renderFeatures(state.discovery.features || []);
+  renderDiscoveredActions(state.discovery.actions || []);
+}
+
+function setDiscoveryStatus(message, isError) {
+  els.discoveryStatus.textContent = message;
+  els.discoveryStatus.classList.toggle('ok', !isError && message !== 'No discovery run yet.');
+  els.discoveryStatus.classList.toggle('error', Boolean(isError));
+}
+
+function renderCards(cards) {
+  els.cardsList.innerHTML = '';
+  if (!cards.length) {
+    els.cardsList.innerHTML = '<p class="hint">No cards detected yet. Discovery will populate this when the x20 exposes card/module inventory.</p>';
+    return;
+  }
+
+  for (const card of cards) {
+    const item = document.createElement('article');
+    item.className = 'card-item';
+    item.innerHTML = `
+      <strong>${escapeHtml(card.slot ? `Slot ${card.slot}: ${card.name}` : card.name)}</strong>
+      <p class="card-meta">${escapeHtml([card.type, card.apiFamily, card.state].filter(Boolean).join(' | '))}</p>
+      <p class="card-meta">${escapeHtml([card.hardware && `HW ${card.hardware}`, card.software && `SW ${card.software}`, card.serial && `Serial ${card.serial}`].filter(Boolean).join(' | '))}</p>
+    `;
+    const pills = document.createElement('div');
+    pills.className = 'pill-row';
+    for (const feature of card.features || []) {
+      const pill = document.createElement('span');
+      pill.className = 'mini-pill';
+      pill.textContent = feature;
+      pills.append(pill);
+    }
+    if (pills.children.length) {
+      item.append(pills);
+    }
+    els.cardsList.append(item);
+  }
+}
+
+function renderFeatures(features) {
+  els.featuresList.innerHTML = '';
+  if (!features.length) {
+    els.featuresList.innerHTML = '<p class="hint">No feature areas detected yet.</p>';
+    return;
+  }
+
+  for (const feature of features) {
+    const item = document.createElement('article');
+    item.className = 'feature-item';
+    item.innerHTML = `
+      <strong>${escapeHtml(feature.title)}</strong>
+      <p class="feature-meta">${escapeHtml(feature.category)} | evidence: ${escapeHtml((feature.evidence || []).join(', '))}</p>
+    `;
+    els.featuresList.append(item);
+  }
+}
+
+function renderDiscoveredActions(actions) {
+  els.discoveredActions.innerHTML = '';
+  if (!actions.length) {
+    els.discoveredActions.innerHTML = '<p class="hint">Run discovery to populate available actions.</p>';
+    return;
+  }
+
+  for (const action of actions.slice(0, 8)) {
+    els.discoveredActions.append(commandCard(action));
+  }
+}
+
 function populateCategories() {
   const categories = [...new Set(allCommands().map((command) => command.category).filter(Boolean))].sort();
   els.categoryFilter.innerHTML = '<option value="all">All categories</option>';
@@ -121,7 +262,9 @@ function populateCategories() {
 }
 
 function allCommands() {
-  return [...state.catalog, ...state.imported];
+  const discoveredActions = state.discovery?.actions?.length ? state.discovery.actions : [];
+  const base = discoveredActions.length ? discoveredActions : state.catalog;
+  return [...base, ...state.imported];
 }
 
 function renderCommands() {
@@ -152,38 +295,42 @@ function renderCommands() {
   }
 
   for (const command of commands) {
-    const node = els.commandTemplate.content.firstElementChild.cloneNode(true);
-    node.querySelector('.command-kicker').textContent = [
-      command.category,
-      command.apiFamily,
-      command.path ? `${command.method} ${command.path}` : `${command.method} endpoint from docs`
-    ]
-      .filter(Boolean)
-      .join(' | ');
-    node.querySelector('h3').textContent = command.title;
-    node.querySelector('.command-description').textContent = command.description || '';
-    node.querySelector('.command-use').textContent = command.useWhen || '';
-    const risk = node.querySelector('.risk');
-    risk.textContent = command.risk === 'write' ? 'write' : 'read';
-    risk.classList.add(command.risk === 'write' ? 'write' : 'read');
-
-    const hints = node.querySelector('.path-hints');
-    const hintItems = [...(command.pathHints || [])];
-    if (!command.path) {
-      hintItems.unshift('Exact endpoint path is required. Import the Appear API docs or type the path after loading this card.');
-    }
-    for (const hint of hintItems) {
-      const li = document.createElement('li');
-      li.textContent = hint;
-      hints.append(li);
-    }
-    if (!hintItems.length) {
-      hints.remove();
-    }
-
-    node.querySelector('.load-command').addEventListener('click', () => loadCommand(command));
-    els.commandList.append(node);
+    els.commandList.append(commandCard(command));
   }
+}
+
+function commandCard(command) {
+  const node = els.commandTemplate.content.firstElementChild.cloneNode(true);
+  node.querySelector('.command-kicker').textContent = [
+    command.category,
+    command.apiFamily,
+    command.path ? `${command.method} ${command.path}` : `${command.method} endpoint from docs`
+  ]
+    .filter(Boolean)
+    .join(' | ');
+  node.querySelector('h3').textContent = command.title;
+  node.querySelector('.command-description').textContent = command.description || '';
+  node.querySelector('.command-use').textContent = command.useWhen || '';
+  const risk = node.querySelector('.risk');
+  risk.textContent = command.risk === 'write' ? 'write' : 'read';
+  risk.classList.add(command.risk === 'write' ? 'write' : 'read');
+
+  const hints = node.querySelector('.path-hints');
+  const hintItems = [...(command.pathHints || [])];
+  if (!command.path) {
+    hintItems.unshift('Exact endpoint path is required. Import the Appear API docs or type the path after loading this card.');
+  }
+  for (const hint of hintItems) {
+    const li = document.createElement('li');
+    li.textContent = hint;
+    hints.append(li);
+  }
+  if (!hintItems.length) {
+    hints.remove();
+  }
+
+  node.querySelector('.load-command').addEventListener('click', () => loadCommand(command));
+  return node;
 }
 
 function loadCommand(command) {
@@ -562,6 +709,9 @@ function renderHistory() {
     button.type = 'button';
     button.textContent = 'Load';
     button.addEventListener('click', () => {
+      if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(item.method)) {
+        return;
+      }
       els.method.value = item.method === 'GET' ? 'GET' : item.method;
       els.path.value = item.path === 'probe common endpoints' ? '' : item.path;
       updateWriteConfirmation();
