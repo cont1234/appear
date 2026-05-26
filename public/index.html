@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Appear X20 Local API Console</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">Local laptop tool</p>
+        <h1>Appear X20 API Console</h1>
+        <p class="lede">
+          Run HTTP/JSON API commands against an Appear X20 from a simple local web UI.
+          Nothing is sent outside this laptop except requests to the device you configure.
+        </p>
+      </div>
+      <div class="status-pill" id="healthStatus">Checking local server...</div>
+    </header>
+
+    <main class="layout">
+      <aside class="panel connection-panel" aria-labelledby="connection-title">
+        <div class="panel-heading">
+          <h2 id="connection-title">Device connection</h2>
+          <button id="saveProfile" class="secondary" type="button">Save profile</button>
+        </div>
+
+        <div class="grid two">
+          <label>
+            Protocol
+            <select id="protocol">
+              <option value="https">HTTPS</option>
+              <option value="http">HTTP</option>
+            </select>
+          </label>
+          <label>
+            Port
+            <input id="port" inputmode="numeric" placeholder="443" />
+          </label>
+        </div>
+
+        <label>
+          Host or IP
+          <input id="host" placeholder="192.168.1.50" autocomplete="off" />
+        </label>
+
+        <label>
+          Base API path / prefix
+          <input id="basePath" placeholder="/api/v1 (optional)" />
+        </label>
+
+        <div class="grid two">
+          <label>
+            Auth type
+            <select id="authType">
+              <option value="none">None</option>
+              <option value="basic">Basic username/password</option>
+              <option value="bearer">Bearer token</option>
+            </select>
+          </label>
+          <label>
+            Timeout
+            <select id="timeoutMs">
+              <option value="5000">5 seconds</option>
+              <option value="15000" selected>15 seconds</option>
+              <option value="30000">30 seconds</option>
+              <option value="60000">60 seconds</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="basicAuthFields" class="auth-fields">
+          <label>
+            Username
+            <input id="username" autocomplete="username" />
+          </label>
+          <label>
+            Password
+            <input id="password" type="password" autocomplete="current-password" />
+          </label>
+        </div>
+
+        <div id="bearerAuthFields" class="auth-fields hidden">
+          <label>
+            Bearer token
+            <input id="token" type="password" autocomplete="off" />
+          </label>
+        </div>
+
+        <label class="check-row">
+          <input id="allowInsecureTls" type="checkbox" />
+          Allow self-signed device TLS certificates
+        </label>
+
+        <button id="probeDevice" type="button">Probe common endpoints</button>
+        <p class="hint">
+          Passwords and tokens are kept only in the page session. Saved profiles store host, port,
+          protocol, base path, and preferences.
+        </p>
+      </aside>
+
+      <section class="workspace">
+        <nav class="tabs" aria-label="Primary">
+          <button class="tab active" type="button" data-tab="commands">Commands</button>
+          <button class="tab" type="button" data-tab="docs">API docs import</button>
+          <button class="tab" type="button" data-tab="custom">Custom request</button>
+          <button class="tab" type="button" data-tab="history">History</button>
+        </nav>
+
+        <section id="commands" class="tab-panel active">
+          <div class="panel">
+            <div class="panel-heading command-tools">
+              <div>
+                <h2>Useful x20 features</h2>
+                <p class="hint">
+                  The built-in catalog follows public X Platform/X20 API areas. Import your full
+                  Appear API documentation to add exact local endpoints.
+                </p>
+              </div>
+              <div class="tools">
+                <input id="search" placeholder="Search commands..." />
+                <select id="categoryFilter">
+                  <option value="all">All categories</option>
+                </select>
+              </div>
+            </div>
+            <div id="commandList" class="command-list"></div>
+          </div>
+        </section>
+
+        <section id="docs" class="tab-panel">
+          <div class="panel docs-panel">
+            <h2>Import API documentation</h2>
+            <p>
+              Drop in Appear-supplied OpenAPI/Swagger JSON, exported endpoint JSON, or text/Markdown
+              docs. The tool parses methods and paths locally, ranks useful endpoints, and adds them
+              to the command list.
+            </p>
+
+            <div class="grid two">
+              <label>
+                Documentation file
+                <input id="docsFile" type="file" accept=".json,.txt,.md,.yaml,.yml" />
+              </label>
+              <label>
+                Optional label
+                <input id="docsLabel" placeholder="X20 SR 10 API docs" />
+              </label>
+            </div>
+
+            <label>
+              Or paste documentation text
+              <textarea id="docsText" rows="10" placeholder="Paste OpenAPI JSON, Swagger JSON, Markdown, or text that contains GET /path style endpoints"></textarea>
+            </label>
+
+            <div class="button-row">
+              <button id="importDocs" type="button">Import endpoints</button>
+              <button id="clearImported" class="secondary danger" type="button">Clear imported docs</button>
+            </div>
+
+            <div id="importSummary" class="import-summary"></div>
+          </div>
+        </section>
+
+        <section id="custom" class="tab-panel">
+          <div class="panel">
+            <h2>Request editor</h2>
+            <p class="hint">Choose a command card or enter any endpoint from the x20 API docs.</p>
+            <form id="requestForm">
+              <div class="grid method-path">
+                <label>
+                  Method
+                  <select id="method">
+                    <option>GET</option>
+                    <option>POST</option>
+                    <option>PUT</option>
+                    <option>PATCH</option>
+                    <option>DELETE</option>
+                  </select>
+                </label>
+                <label>
+                  API path
+                  <input id="path" placeholder="/metrics or /your/api/path" />
+                </label>
+              </div>
+
+              <label>
+                Query string
+                <input id="query" placeholder="slot=3&limit=100" />
+              </label>
+
+              <label>
+                Headers JSON
+                <textarea id="headers" rows="4" spellcheck="false">{}</textarea>
+              </label>
+
+              <label>
+                Body JSON or text
+                <textarea id="body" rows="8" spellcheck="false" placeholder="{ }"></textarea>
+              </label>
+
+              <label class="check-row" id="confirmWriteRow">
+                <input id="confirmWrite" type="checkbox" />
+                I understand this request may change x20 configuration
+              </label>
+
+              <div class="button-row">
+                <button id="sendRequest" type="submit">Send request</button>
+                <button id="resetRequest" class="secondary" type="button">Reset</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section id="history" class="tab-panel">
+          <div class="panel">
+            <div class="panel-heading">
+              <h2>Recent requests</h2>
+              <button id="clearHistory" class="secondary danger" type="button">Clear history</button>
+            </div>
+            <div id="historyList" class="history-list"></div>
+          </div>
+        </section>
+
+        <section class="panel response-panel" aria-live="polite">
+          <div class="panel-heading">
+            <h2>Response</h2>
+            <button id="copyResponse" class="secondary" type="button">Copy</button>
+          </div>
+          <div id="responseMeta" class="response-meta">No request sent yet.</div>
+          <pre id="responseBody">{}</pre>
+        </section>
+      </section>
+    </main>
+
+    <template id="commandTemplate">
+      <article class="command-card">
+        <div class="command-main">
+          <div>
+            <div class="command-kicker"></div>
+            <h3></h3>
+            <p class="command-description"></p>
+            <p class="command-use"></p>
+            <ul class="path-hints"></ul>
+          </div>
+          <div class="command-actions">
+            <span class="risk"></span>
+            <button type="button" class="secondary load-command">Load</button>
+          </div>
+        </div>
+      </article>
+    </template>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
